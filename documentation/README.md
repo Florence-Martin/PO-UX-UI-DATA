@@ -1,298 +1,68 @@
-# 📚 Documentation - PO-UX-UI-DATA
+# 📚 Documentation de PO-UX-UI-DATA
 
-## 🎯 Bienvenue dans la documentation technique
+Index vérifié le 21 décembre 2026.
 
-Cette documentation complète vous guide à travers tous les aspects techniques du projet PO-UX-UI-DATA, depuis l'installation jusqu'au déploiement.
+Pour démarrer, suivez [l’installation du README principal](../ReadMe.md#installation). Vous y trouverez les prérequis Node.js 24, la configuration Firebase et les commandes npm. Les [résultats des vérifications](../ReadMe.md#vérifications) regroupent les tests, la couverture, le lint, la compilation et l’audit des dépendances.
 
----
+Certains guides décrivent une version antérieure du projet. Pour les versions et commandes actuelles, consultez [package.json](../package.json), [package-lock.json](../package-lock.json) et [.nvmrc](../.nvmrc).
 
-## 📖 Index de la documentation
+## Choisir un guide
 
-### 🚀 Pour commencer
+| Besoin | Ressources |
+| --- | --- |
+| Comprendre le produit | [Fonctionnalités et écrans](../ReadMe.md#fonctionnalités) · [Règles de gestion](./business-rules.md) |
+| Développer une fonctionnalité | [Guide développeur](./developer-guide.md) · [Services et hooks](./api-guide.md) · [Aide-mémoire](./cheatsheet.md) |
+| Contribuer et tester | [Conventions](./contributing.md) · [Stratégie de test](./testing-guide.md) · [Configuration Jest](../jest.config.js) |
+| Préparer un déploiement | [Guide de sécurité](./security-guide.md) · [Analyse des performances](./PERFORMANCE_OPTIMIZATION.md) · [Optimisations Lighthouse](./LIGHTHOUSE_OPTIMIZATIONS.md) |
 
-- **[README principal](../ReadMe.md)** - Vue d'ensemble du projet et fonctionnalités
-- **[Guide d'installation](./developer-guide.md#installation-et-configuration)** - Installation et configuration rapide
-- **[État final du projet](./project-final-state.md)** - Synthèse complète et métriques qualité
+## Modules et données
 
-### 👨‍💻 Développeurs
+### Tableau de bord et indicateurs
 
-- **[Guide développeur](./developer-guide.md)** - Guide complet pour les développeurs
-- **[Guide de contribution](./contributing.md)** - Standards et processus de contribution
-- **[Guide API](./api-guide.md)** - Documentation des services et hooks
-- **[Guide des tests](./testing-guide.md)** - Architecture et stratégie de tests
-- **[Cheatsheet](./cheatsheet.md)** - Raccourcis et patterns utiles
+- [Tableau de bord UX](./dashboard-ux-dynamique-etape1.md) et [métriques utilisateurs](./dynamic-user-metrics.md).
+- [Page des KPI et livrables BI](./metrics-dynamic-page.md) et [exemples de KPI produit](./guide-seed-po-kpis.md).
 
-### 📋 Gestion de projet
+### Analyse et wireframes
 
-- **[Règles métier](./business-rules.md)** - Spécifications fonctionnelles détaillées
-- **[Roadmap technique](./roadmap-development.md)** - Plan de développement et prochaines étapes
-- **[Résumé exécutif](./executive-summary.md)** - Analyse et recommandations
+- [Formats, limites et erreurs des wireframes](../public/wireframes/README.md) et [architecture technique](./wireframes-architecture.md).
+- [Historique de la migration du stockage](./wireframes-migration-summary.md) et [évolution de la user story US-035](./us-035-update.md).
 
-### 🖼️ Fonctionnalités spécialisées
+Les fichiers image sont écrits dans `public/wireframes/`. Les grilles et les métadonnées utilisent Firestore. Pour tester cette fonctionnalité, configurez Firebase et utilisez un serveur disposant d’un répertoire accessible en écriture.
 
-- **[Architecture Wireframes](./wireframes-migration-summary.md)** - Migration Firebase Storage → Hybride
-- **[Wireframes Architecture Locale](./wireframes-local-architecture.md)** - Grille configurable et téléchargement d'images
+### Backlog et sprints
 
-### ⚡ Performance & Optimisation
+- [Organisation du sprint et liens entre les tâches](./sprint-workflow-fix.md).
+- [Création automatique des tâches](./sprint-auto-tasks.md).
+- [Architecture de la Definition of Done](./definition-of-done-architecture.md).
 
-- **[Analyse Performance](./PERFORMANCE_OPTIMIZATION.md)** - Leçons apprises et bonnes pratiques
-- **[Optimisations Lighthouse](./LIGHTHOUSE_OPTIMIZATIONS.md)** - Guide d'optimisation web
+## Routes API
 
-### 🛡️ Sécurité & Conformité
+| Méthode et route | Comportement | Code |
+| --- | --- | --- |
+| `POST /api/ai/us-quality` | Valide la user story avec Zod et renvoie une analyse simulée. Une entrée invalide au regard du schéma produit un statut 400 avec les détails de validation. | [Route](../app/api/ai/us-quality/route.ts) · [Test](../tests/api/us-quality-route.test.ts) |
+| `POST /api/upload-wireframe` | Contrôle le nom, l’extension, le type MIME et la taille avant d’écrire le fichier. | [Route](../app/api/upload-wireframe/route.ts) · [Tests](../tests/api/upload-wireframe-route.test.ts) |
+| `DELETE /api/delete-wireframe` | Supprime le fichier local. Le service met ensuite à jour Firestore si la suppression a réussi. | [Route](../app/api/delete-wireframe/route.ts) · [Tests](../tests/api/delete-wireframe-route.test.ts) |
 
-- **[Guide de Sécurité](./security-guide.md)** - Analyse des risques, mesures de protection et conformité RGPD
+Pour vérifier les trois routes depuis la racine du dépôt, lancez `npm test -- tests/api`. Les tests des fichiers locaux utilisent des simulations du système de fichiers.
 
----
+## Maintenance des dépendances
 
-## 🔍 Guide de navigation
+Le projet utilise Next.js 16 et React 18. Consultez la [stack technique](../ReadMe.md#stack-technique) avant une migration majeure.
 
-### 🆕 Nouveau développeur ?
+Les règles `overrides` du [manifeste npm](../package.json) concernent `sharp` ainsi que `glob` et `minimatch` dans les outils de test. Pour réévaluer ces deux dernières règles, inspectez les versions demandées par Jest et `test-exclude` avec `npm ls glob minimatch`. Vérifiez ensuite l’installation avec `npm ci`, la couverture avec `npm run test:coverage` et les alertes avec `npm audit`.
 
-1. Lisez le [README principal](../ReadMe.md) pour comprendre le projet
-2. Suivez le [guide d'installation](./developer-guide.md#installation-et-configuration)
-3. Parcourez le [guide de contribution](./contributing.md) pour les bonnes pratiques
-4. Consultez le [guide API](./api-guide.md) pour comprendre l'architecture
+Les deux commandes `seed:*` du manifeste font appel à des fichiers du dossier `scripts/`, exclu du dépôt par [.gitignore](../.gitignore). Elles ne sont pas disponibles après un simple clonage.
 
-### 🛠️ Développeur expérimenté ?
+## Historique et décisions techniques
 
-1. [Guide API](./api-guide.md) pour les services et hooks
-2. [Règles métier](./business-rules.md) pour les spécifications
-3. [Roadmap technique](./roadmap-development.md) pour les prochaines étapes
-4. [Cheatsheet](./cheatsheet.md) pour les raccourcis et patterns
+Ces documents conservent les constats et objectifs de leur époque. Leurs mesures et échéances peuvent différer de l’état actuel.
 
-### ⚡ Performance & Optimisation ?
+- [Audit des dépendances du 18 novembre 2026](./AUDIT-DEPENDANCES-2026-11-18.md) et [mise à jour de Next.js et Node.js](./DEPENDENCY-UPDATES-2026-11-18.md).
+- [Corrections ESLint et effets React](./eslint-useeffect-fixes.md) et [résolution des problèmes de chargement](./fix-loading-issues.md).
+- [Feuille de route initiale](./roadmap-development.md), [résumé exécutif](./executive-summary.md) et [bilan technique antérieur](./project-final-state.md).
+- [Journal des changements](../CHANGELOG.md).
 
-1. [Analyse Performance](./PERFORMANCE_OPTIMIZATION.md) pour les leçons apprises
-2. [Optimisations Lighthouse](./LIGHTHOUSE_OPTIMIZATIONS.md) pour l'optimisation web
+## Ressources
 
-### 🛡️ Sécurité ?
-
-1. [Guide de Sécurité](./security-guide.md) pour l'analyse des risques et protections
-
-### 📊 Product Owner / Chef de projet ?
-
-1. [Résumé exécutif](./executive-summary.md) pour l'état du projet
-2. [Roadmap technique](./roadmap-development.md) pour la planification
-3. [Règles métier](./business-rules.md) pour les spécifications
-
----
-
-## 🎯 Résumé des fonctionnalités
-
-### ✅ Fonctionnalités opérationnelles
-
-- **Dashboard UX/Data** : Métriques temps réel et KPIs
-- **Roadmap Produit** : Planification trimestrielle interactive
-- **Analyse & Wireframes** : Recherche utilisateur, personas et grille wireframes locale
-- **Backlog Product** : Kanban avec drag-and-drop
-- **Sprint Management** : Planning et suivi de vélocité
-- **Validation & Qualité** : Checklists et tests API
-
-### 🔧 Stack technique
-
-- **Frontend** : Next.js 14 + TypeScript + TailwindCSS
-- **Backend** : Firebase/Firestore (+ services locaux pour wireframes)
-- **Tests** : Jest (92.53% coverage)
-- **UI Components** : Shadcn UI + Lucide Icons
-- **Charts** : Chart.js + React-Chartjs-2
-
----
-
-## 📊 Métriques de qualité
-
-### Tests et couverture
-
-- **72 tests** passent avec succès (100%)
-- **Couverture** : 92.53% statements, 77.85% branches, 100% functions
-- **Qualité** : TypeScript strict, ESLint, Prettier
-
-### Performance
-
-- **Build time** : ~2 minutes
-- **Bundle size** : Optimisé pour la production
-- **Core Web Vitals** : Performances acceptables
-
----
-
-## 🛠️ Raccourcis utiles
-
-### Commands fréquentes
-
-```bash
-# Développement
-npm run dev
-
-# Tests
-npm run test
-npm run test:watch
-
-# Build
-npm run build
-npm run start
-
-# Linting
-npm run lint
-```
-
-### Fichiers importants
-
-- `app/` - Pages et routing Next.js
-- `components/` - Composants réutilisables
-- `hooks/` - Hooks personnalisés
-- `lib/` - Services et utilitaires
-- `tests/` - Tests unitaires
-
----
-
-## 🎨 Design System
-
-### Composants UI
-
-- **Shadcn UI** : Composants de base (Button, Input, Dialog, etc.)
-- **Custom Components** : Composants métier spécifiques
-- **Icons** : Lucide React pour l'iconographie
-- **Themes** : Support dark/light mode
-
-### Patterns
-
-- **Compound Components** : Composants complexes modulaires
-- **Render Props** : Partage de logique entre composants
-- **Custom Hooks** : Logique métier réutilisable
-- **Context API** : Gestion d'état globale
-
----
-
-## 🔄 Workflow de développement
-
-### Cycle de développement
-
-1. **Planification** : Issue → Estimation → Assignation
-2. **Développement** : Branch → Code → Tests → Review
-3. **Validation** : Tests → Build → Déploiement
-4. **Monitoring** : Métriques → Feedback → Amélioration
-
-### Branches Git
-
-- `main` : Production
-- `develop` : Développement
-- `feature/*` : Nouvelles fonctionnalités
-- `bugfix/*` : Corrections de bugs
-
----
-
-## 🚀 Déploiement
-
-### Environnements
-
-- **Development** : `npm run dev` (localhost:3000)
-- **Staging** : Preview branches Vercel
-- **Production** : Vercel (auto-deploy from main)
-
-### Variables d'environnement
-
-```env
-# Variables Firebase (pour les fonctionnalités utilisant Firestore)
-NEXT_PUBLIC_FIREBASE_API_KEY=your_api_key
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
-# ... autres variables Firebase
-
-# Note: Les wireframes utilisent un service local (pas de variables requises)
-```
-
----
-
-## 📞 Support et ressources
-
-### Contacts
-
-- **Auteur** : Florence Martin
-- **LinkedIn** : [florence-martin-922b3861](https://www.linkedin.com/in/florence-martin-922b3861/)
-- **GitHub** : [Florence-Martin/PO-UX-UI-DATA](https://github.com/Florence-Martin/PO-UX-UI-DATA)
-
-### Ressources externes
-
-- [Next.js Documentation](https://nextjs.org/docs)
-- [TypeScript Handbook](https://www.typescriptlang.org/docs/)
-- [TailwindCSS Documentation](https://tailwindcss.com/docs)
-- [Firebase Documentation](https://firebase.google.com/docs)
-- [Shadcn UI](https://ui.shadcn.com/)
-
----
-
-## 📝 Notes importantes
-
-### Sécurité
-
-- **Mode démo** : Firebase configuré en accès public pour démonstration
-- **Protection native** : Aucun risque d'injection SQL (NoSQL Firebase)
-- **Validation Joi** : Schémas stricts pour tous les inputs utilisateur
-- **Sanitisation XSS** : DOMPurify intégré dans les formulaires critiques
-- **TypeScript strict** : Typage robuste des interfaces et paramètres
-- **Score sécurité** : 85/100 - Excellent pour une application de démonstration
-- **Voir** : [Guide de Sécurité](./security-guide.md) pour l'analyse complète
-
-### Performance
-
-- Lazy loading des composants lourds
-- Optimisation des images et assets
-- Cache des données Firestore
-
-### Accessibilité
-
-- Support des screen readers
-- Navigation au clavier
-- Contraste et lisibilité
-
----
-
-## 🎉 Contribution
-
-Nous accueillons les contributions ! Consultez le [guide de contribution](./contributing.md) pour :
-
-- Standards de code
-- Processus de review
-- Types de contributions acceptées
-- Workflow Git
-
----
-
-## 📈 Prochaines étapes
-
-### Phase 1 (Q1 2025)
-
-- [ ] Finaliser la couverture de tests (90%+)
-- [ ] Intégrations externes (JIRA, Figma)
-- [ ] Optimisations performance
-- [x] Analyse de sécurité et conformité RGPD
-
-### Phase 2 (Q2 2025)
-
-- [ ] Authentification Firebase (optionnelle pour sécurisation)
-- [ ] Dashboard temps réel
-- [ ] Tests d'intégration
-- [ ] Bannière d'information RGPD
-- [x] Wireframes avec grille configurable (architecture locale)
-
-### Phase 3 (Q3 2025)
-
-- [ ] Modules IA
-- [ ] Collaboration temps réel
-- [ ] Analytics avancées
-
----
-
-## 📜 Historique des versions
-
-- **v1.0.0** (Janvier 2025) : Version initiale avec documentation complète
-- **v0.9.0** (Décembre 2024) : Fonctionnalités de base opérationnelles
-- **v0.8.0** (Novembre 2024) : Architecture et foundation
-
----
-
-**📌 Cette documentation est maintenue à jour avec le code. En cas de divergence, créez une issue sur GitHub.**
-
----
-
-**Auteur** : Florence Martin - PO / UX/UI / Frontend Developer  
-**Dernière mise à jour** : Janvier 2025  
-**Version** : 1.0.0
+- [Dépôt GitHub](https://github.com/Florence-Martin/PO-UX-UI-DATA) · [Florence Martin](https://www.linkedin.com/in/florence-martin-922b3861/)
+- [Next.js](https://nextjs.org/docs) · [TypeScript](https://www.typescriptlang.org/docs/) · [Tailwind CSS 3](https://v3.tailwindcss.com/docs) · [Firebase](https://firebase.google.com/docs) · [shadcn/ui](https://ui.shadcn.com/)

@@ -2,309 +2,115 @@
 
 **Where product discovery, design and development meet.**
 
-Cockpit collaboratif pour les équipes produit.
-
-PO-UX-UI-DATA est une boîte à outils conçue pour relier les différentes étapes du développement d’un produit numérique : **product discovery, UX/UI design, analyse data et développement**.
-
-L’objectif est de faciliter le **cadrage produit, l’alignement des parties prenantes et le pilotage collaboratif du produit**.
+Ce cockpit collaboratif permet aux équipes produit de passer de la recherche utilisateur au suivi des livraisons. Une équipe peut y rédiger des user stories, les prioriser, planifier un sprint et suivre ses indicateurs.
 
 ![Tests](https://img.shields.io/badge/Tests-217%20passing-brightgreen)
-![Coverage](https://img.shields.io/badge/Lines-63.03%25-yellow)
+![Couverture des lignes](https://img.shields.io/badge/Lines-63.03%25-yellow)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-blue)
-![Next.js](https://img.shields.io/badge/Next.js-16-black)
-![Security](https://img.shields.io/badge/Security-0%20vuln-brightgreen)
-![License](https://img.shields.io/badge/License-MIT-green)
+![Next.js](https://img.shields.io/badge/Next.js-16.5.3-black)
+![Licence](https://img.shields.io/badge/License-MIT-green)
 
----
+[Installation](#installation) · [Fonctionnalités](#fonctionnalités) · [Vérifications](#vérifications) · [Stack technique](#stack-technique) · [Documentation](#documentation)
 
-## 📌 État actuel du projet
+> **Mode démonstration** — Utilisez un projet Firebase de test et des données fictives. Avant de mettre l’application en production, vérifiez l’authentification, les rôles, les règles Firestore et les droits d’accès aux routes d’administration et aux API.
 
-Le dépôt est aujourd’hui dans un état de **base fonctionnelle mature / MVP de cockpit produit**. Il a atteint un bon niveau de complétude fonctionnelle et technique, avec un dashboard produit, des modules d’analyse, des wireframes, un backlog agile et une documentation assez avancée.
+## Installation
 
-Le 21 décembre 2026, `npm audit` ne signale aucune vulnérabilité après la mise à jour de Next.js, Firebase, DOMPurify et des outils de test.
-Les règles `overrides` de `package.json` imposent des versions corrigées de `glob` et `minimatch` pour Jest et la couverture. Elles pourront être retirées lorsque les dépendances parentes accepteront ces versions.
+Le projet utilise **Node.js 24.x à partir de 24.12.0**. La version minimale tient compte du SDK Firebase. Les vérifications du 21 décembre 2026 ont été réalisées avec Node.js 24.24.0 et npm 11.21.3.
 
-Le projet reste toutefois un **MVP orienté démonstration / validation produit**, et non une version de production totalement verrouillée côté sécurité et autorisations.
-
----
-
-## ⚠️ Mode Démo et sécurité
-
-La version actuelle conserve une logique de démonstration pour faciliter les tests et la validation fonctionnelle.
-
-- certains modules peuvent encore fonctionner avec un accès simplifié,
-- la base Firebase est conçue pour les tests et la preuve de concept,
-- l’authentification et le contrôle d’accès doivent être durcis avant un usage réel en production.
-
-Le point clé à traiter maintenant est donc la **sécurisation de l’application** :
-
-- authentification utilisateur,
-- rôles et permissions,
-- protection des routes et API,
-- fermeture des accès en production,
-- validation des entrées et des uploads.
-
----
-
-## 🚀 Objectifs du projet
-
-PO-UX-UI-DATA vise à créer un **point de convergence entre discovery, design et delivery**.
-
-Les fonctionnalités explorées dans ce projet incluent :
-
-- Structurer la **product discovery** à partir de personas, interviews et questionnaires
-- Concevoir rapidement des **wireframes interactifs**
-- Gérer un **backlog produit agile** avec priorisation (MoSCoW / Scrum)
-- Organiser les **sprints** et suivre la vélocité
-- Visualiser les **KPIs UX et business**
-- Faciliter la collaboration entre **Product, UX, Data et Développement**
-- Sécuriser la qualité produit via **checklists, tests et validations**
-
----
-
-## 📋 Table of Contents
-
-1. [Getting Started](#getting-started)
-2. [Dashboard UX/Data](#dashboard-uxdata)
-3. [Roadmap Produit](#roadmap-produit)
-4. [Analyse Produit & Wireframes](#analyse-produit--wireframes)
-5. [Backlog & Organisation Agile](#backlog--organisation-agile)
-6. [Collaboration BI & Data](#collaboration-bi--data)
-7. [Validation Produit & Qualité](#validation-produit--qualité)
-8. [Fonctionnalités IA (Prochaines évolutions)](#fonctionnalités-ia-prochaines-évolutions)
-9. [Stack Technique](#stack-technique)
-10. [Documentation](#documentation)
-11. [Dernières Améliorations](#dernières-améliorations-juillet-2025)
-12. [Statut du Projet](#statut-du-projet)
-13. [Licence & Attribution](#licence--attribution)
-
----
-
-## Getting Started
-
-### 📦 Installation rapide
+### 1. Préparer le projet
 
 ```bash
-# Cloner le repository
 git clone https://github.com/Florence-Martin/PO-UX-UI-DATA.git
 cd PO-UX-UI-DATA
 
-# Avec nvm, installer et activer la version de Node indiquée dans .nvmrc
+# Avec nvm, installer et activer Node.js 24 depuis .nvmrc
 nvm install
 
-# Installer les versions verrouillées
+# Installer les versions exactes de package-lock.json
 npm ci
-
-# Configurer l'environnement (copier .env.example vers .env.local)
 cp .env.example .env.local
-# Puis éditer .env.local avec vos clés Firebase
+```
 
-# Lancer en développement
+Si vous gérez Node.js sans nvm, vérifiez la version avec `node -v` et passez directement à `npm ci` après le clonage.
+
+### 2. Configurer Firebase
+
+Dans un projet Firebase de test, enregistrez une application Web et activez Cloud Firestore. Dans `.env.local`, remplacez les six valeurs `NEXT_PUBLIC_FIREBASE_*` du [modèle](./.env.example) par celles de votre application. Ces paramètres sont utilisés par [lib/firebase.ts](./lib/firebase.ts) et [lib/auth.ts](./lib/auth.ts).
+
+Les variables `NEXT_PUBLIC_*` sont accessibles au navigateur. Gardez les clés privées et les identifiants de service hors de ces variables. Ne versionnez pas `.env.local`.
+
+### 3. Lancer l’application
+
+```bash
 npm run dev
 ```
 
-### 🛠️ Scripts disponibles
+Ouvrez [localhost:3000](http://localhost:3000). Redémarrez le serveur après toute modification de `.env.local`.
 
-```bash
-npm run dev              # Serveur de développement (localhost:3000)
-npm run build            # Build de production
-npm run start            # Serveur de production
-npm run lint             # Vérification ESLint
-npm run lint:fix         # Correction automatique ESLint
-npm run type-check       # Vérification TypeScript (sans build)
-npm run format           # Formater le code avec Prettier
-npm run format:check     # Vérifier le formatage (CI)
-npm run test             # Lancer les tests Jest
-npm run test:watch       # Tests en mode watch
-npm run test:coverage    # Tests avec couverture de code
-npm run clean            # Nettoyer et réinstaller
-```
+## Fonctionnalités
 
-## 📋 Prérequis
-
-- Node.js 24.x à partir de 24.12.0 (requis par le SDK Firebase)
-- npm 11 utilisé pour la validation
-
----
-
-## 🔧 Configuration
-
-- Configurer Firebase (voir guide développeur)
-- Variables d’environnement dans `.env.local`
-
----
-
-## Documentation
-
-- **[Documentation complète](./documentation/README.md)** - Index de toute la documentation
-- **[Guide développeur](./documentation/developer-guide.md)** - Installation, développement, tests
-- **[Guide API](./documentation/api-guide.md)** - Services et hooks
-- **[Cheatsheet](./documentation/cheatsheet.md)** - Raccourcis et patterns utiles
-
----
-
-## Dashboard UX/Data
-
-- Visualisation de KPIs UX & produit : taux de conversion, rebond, scroll, engagement
-- Composants dataviz : line chart, bar chart, heatmaps, funnel
-- Interface responsive avec dark/light mode
-- Design system basé sur TailwindCSS + Shadcn UI
-
----
-
-## Roadmap Produit
-
-| Trimestre | Objectif principal                       |
-| --------- | ---------------------------------------- |
-| Q1 2025   | Structuration UX et création de personas |
-| Q2 2025   | Wireframes + User Stories connectées     |
-| Q3 2025   | Backlog agile et Sprint Planning         |
-| Q4 2025   | Dashboard UX/Data + KPIs                 |
-| Q1 2026   | Intégration IA et automatisations        |
-
----
-
-## Analyse Produit & Wireframes
-
-### Product Discovery
-
-- Éditeur de questionnaires et interviews
-- Création de personas (nom, entreprise, objectifs, besoins, points de friction, canaux)
-- Multi-personas : liste, édition et suppression dynamiques
-- Sauvegarde dans Firebase
+| Page | Utilisation |
+| --- | --- |
+| Tableau de bord · `/` | Consulter la feuille de route, les KPI, les métriques utilisateurs et l’activité récente. |
+| Analyse · `/analysis` | Préparer les questionnaires et entretiens, créer des personas et des scénarios, rédiger des user stories et organiser les wireframes. |
+| Backlog · `/backlog` | Rechercher les user stories et les prioriser avec la méthode MoSCoW. |
+| Sprints · `/sprint` | Planifier un sprint, définir les critères de fin, déplacer les tâches dans le Kanban et suivre la vélocité et l’historique. |
+| Indicateurs et BI · `/metrics` | Documenter les KPI et suivre les livrables BI. |
+| Validation · `/validation` | Consulter les checklists, le diagramme de données et les règles de gestion. |
 
 ### Wireframes
 
-- Grilles dynamiques (2×2 à 5×5 cellules)
-- Upload d’images via API Next.js
-- Métadonnées Firestore + stockage local `/public/wireframes/`
-- Drag & drop, redimensionnement, suppression
-- Preview visuel + liaison possible avec maquettes Figma
+Dans **Analyse → Wireframes**, configurez une grille de 1 à 8 colonnes et de 1 à 6 lignes. Les images PNG, JPEG ou WebP sont limitées à 5 Mio chacune. L’application écrit les fichiers dans `public/wireframes/` et enregistre les grilles et les métadonnées dans Firestore. Consultez le [guide des wireframes](./public/wireframes/README.md) pour les contraintes de stockage et les erreurs d’import.
 
-### Documentation fonctionnelle
+### Fonctions en démonstration
 
-- Éditeur de User Stories (format “En tant que… je veux… afin de…”)
-- Lien automatique vers backlog/tâche associée
-- Gestion des doublons et édition dynamique
+- La route [POST /api/ai/us-quality](./app/api/ai/us-quality/route.ts) valide les données avec Zod et renvoie une analyse prédéfinie. Elle n’appelle aucun modèle externe.
+- L’onglet [Tests API](./components/validation/ApiTesting.tsx) affiche des exemples de requêtes et de résultats. Pour exécuter les tests automatisés des routes, utilisez `npm test -- tests/api`.
+- Les boutons [Maquettes HD et Design System](./components/analysis/Wireframes.tsx) redirigent actuellement vers `/not-found`.
 
----
+## Vérifications
 
-## Backlog & Organisation Agile
+Résultats locaux du **21 décembre 2026** pour la [mise à jour des dépendances](https://github.com/Florence-Martin/PO-UX-UI-DATA/commit/be4874c255119d368cb9e81bfc2c10c7de33fa3e).
 
-- Kanban interactif : To Do, In Progress, In Testing, Done
-- Drag & drop avec mise à jour Firestore en temps réel
-- Sprint Planning : sélection de stories, vélocité calculée dynamiquement
-- MoSCoW Priorization : Must / Should / Could / Won’t
-- Vue unifiée entre user stories et tâches techniques liées
+| Commande | Résultat |
+| --- | --- |
+| `npm run type-check` | Aucune erreur TypeScript |
+| `npm run lint` | 0 erreur et 21 avertissements |
+| `npm run test:coverage -- --runInBand` | 217 tests réussis dans 22 suites |
+| `npm run build` | Compilation de production réussie avec Turbopack |
+| `npm audit` | 0 vulnérabilité signalée, dépendances de développement incluses |
 
----
+Jest mesure **63,03 % des lignes**, 63,19 % des instructions, 53,23 % des branches et 61,76 % des fonctions sur les fichiers inclus dans le rapport. La [configuration Jest](./jest.config.js) ne demande pas de mesurer tous les fichiers du dépôt.
 
-## Collaboration BI & Data
+### Autres commandes
 
-- Fiche KPI (titre, description, source, fréquence, objectif, responsable)
-- Explorateur de données & A/B testing
-- Liaison possible avec datasets fictifs ou APIs mockées
+| Commande | Effet |
+| --- | --- |
+| `npm test` / `npm run test:watch` | Exécuter les tests une fois ou en continu. |
+| `npm run start` | Servir l’application après `npm run build`. |
+| `npm run lint:fix` | Appliquer les corrections automatiques d’ESLint. |
+| `npm run format:check` / `npm run format` | Vérifier ou appliquer le formatage Prettier. |
+| `npm run clean` | Supprimer `.next` et réinstaller les dépendances avec `npm ci` en conservant le verrouillage. |
 
----
+## Stack technique
 
-## Validation Produit & Qualité
+- Next.js 16.5.3 avec App Router, React 18.3.1 et TypeScript 5.9.3 en mode strict.
+- Tailwind CSS 3.4.19, composants shadcn/ui et Radix UI, icônes Lucide.
+- Chart.js, Recharts et Framer Motion pour les graphiques et animations.
+- Firebase 13.5.1 et Firestore pour les données métier, dont les sprints, personas et KPI.
+- Jest 30.5.2, ts-jest, ESLint et Prettier pour les contrôles.
 
-- Checklists UX/UI : responsive, accessibilité, performance, critères d’acceptation
-- Tests API intégrés : méthodes, endpoints, headers, body, résultats attendus
-- Liens externes : JIRA, Postman, Confluence
-
----
-
-## Fonctionnalités IA (Prochaines évolutions)
-
-- Génération automatique de personas, user stories et KPIs
-- Suggestions UX pour améliorer l’engagement
-- Planification de sprint assistée
-- Simulation de tests utilisateurs et scoring des livrables
-- Disponible dès T1 2026 (version locale puis API)
-
----
-
-## Stack Technique
-
-- Next.js 16 (App Router) + API Routes
-- TypeScript 5.9.3
-- TailwindCSS + Shadcn UI
-- Chart.js + Framer Motion (dataviz & animations)
-- Firebase Firestore (métadonnées uniquement)
-- Stockage local : `/public/wireframes/`
-- Jest (217 tests, 22 suites, mocks Firestore)
-- Lucide Icons
-
----
+Les versions déclarées figurent dans [package.json](./package.json) et les versions installées par `npm ci` dans [package-lock.json](./package-lock.json). Next.js 16 signale la fin de prise en charge de React 18 pour Next.js 17. Prévoyez la migration des composants concernés avant ce changement de version.
 
 ## Documentation
 
-- Documentation technique
-- Guide développeur (installation, développement, tests)
-- Guide API (services et hooks)
-- Cheatsheet (patterns utiles)
-- Roadmap de développement
-- Analyse performance et optimisations Lighthouse
-- Guide sécurité (risques, protections, conformité RGPD)
-- Règles de gestion
+- [Index technique](./documentation/README.md) — guides de développement, architecture et historique.
+- [Règles de gestion](./documentation/business-rules.md) — contenu affiché dans l’onglet de validation.
+- [Guide API](./documentation/api-guide.md) — services et hooks.
+- [Guide de contribution](./documentation/contributing.md) — conventions du projet.
+- [Historique du projet](./documentation/README.md#historique-et-décisions-techniques) — feuille de route, bilans et travaux de maintenance.
 
----
+## Licence et attribution
 
-## Dernières Améliorations (Novembre 2025)
-
-### 🎯 Nettoyage v1.0 - Phases 1 à 4 terminées
-- ✅ **Phase 1** : Suppression dossiers dev/debug/sandbox, création .env.example
-- ✅ **Phase 2** : Configuration Prettier, scripts npm, système de logging centralisé
-- ✅ **Phase 3** : Remplacement de 51 console.log par logger (8 services)
-- ✅ **Phase 4** : Documentation complète, corrections bugs build, déploiement Vercel
-
-### 📊 Qualité & Performance
-- **Tests unitaires** : 166/166 tests passés (16 suites, 100% coverage)
-- **Performance Lighthouse (Production Vercel)** :
-  - **Desktop** : Performance 100/100, Accessibilité 98/100, Best Practices 93/100, SEO 100/100
-  - **Mobile** : Performance 71/100, Accessibilité 92/100, Best Practices 93/100, SEO 100/100
-- **Logging** : Système centralisé masquant les logs en production (sauf erreurs)
-- **Build** : 19 pages statiques générées, 0 erreur TypeScript/ESLint
-
-### 🚀 Fonctionnalités
-- Sprint Management robuste (nettoyage automatique, migration des US, badges sprints terminés)
-- Architecture modulaire avec types TypeScript stricts
-- Conformité RGPD avec bannière cookies
-- UX : interface fluide et responsive avec dark/light mode
-
----
-
-## Statut du projet
-
-Le projet est actuellement dans une phase de **maturité fonctionnelle** avec une base solide pour la démonstration, les validations produit et la préparation d’une version plus robuste.
-
-### Niveau actuel
-
-- ✅ architecture cohérente et exploitable pour le dashboard produit,
-- ✅ modules de discovery, backlog, dashboards, wireframes et sprint déjà présents,
-- ✅ documentation technique et fonctionnelle relativement complète,
-- ✅ tests et build validés,
-- ✅ dépendances critiques mises à jour après audit de sécurité,
-- ⚠️ authentification et sécurisation de production encore à compléter,
-- ⚠️ certaines zones restent en logique de démonstration / prototype.
-
-### Priorité d’action immédiate
-
-1. sécuriser les accès et les API,
-2. verrouiller les règles d’accès aux données,
-3. finaliser l’intégration auth / rôles,
-4. stabiliser la prod sur environnement propre,
-5. puis poursuivre l’évolution produit et la qualité UX.
-
----
-
-## Licence & Attribution
-
-Distribué sous licence **MIT**.  
-Merci de mentionner l’autrice : **Florence Martin**.  
-Basé sur le projet **PO-UX-UI-DATA**.
-
----
-
-👩‍💻 Projet conçu par **Florence Martin – Product Owner / UX-UI / Developer**
+Projet conçu par **Florence Martin – Product Owner / UX-UI / Developer** et distribué sous [licence MIT](./LICENSE).
