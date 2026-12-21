@@ -16,6 +16,7 @@ import {
 import { BacklogTask } from "@/lib/types/backlogTask";
 import { Sprint } from "@/lib/types/sprint";
 import { UserStory } from "@/lib/types/userStory";
+import { estimateSprint } from "@/lib/utils/sprintHistory";
 import { sanitize, sprintSchema } from "@/lib/utils/sprintSchema";
 import { updateBadgesForSprintUserStories } from "@/lib/utils/updateSprintBadges";
 
@@ -84,12 +85,14 @@ export function useSprintForm() {
     const { startDate, endDate, userStoryIds } = formValues;
 
     try {
+      const userStoriesData = await getAllUserStories();
       const newSprint: Omit<Sprint, "id" | "progress"> = {
         title: sanitizedTitle,
         goal: sanitize(formValues.goal),
         startDate: Timestamp.fromDate(startDate!),
         endDate: Timestamp.fromDate(endDate!),
         userStoryIds,
+        initialPoints: estimateSprint(userStoryIds, userStoriesData),
         velocity: 0,
         status: "planned",
         hasReview: false,
@@ -125,7 +128,7 @@ export function useSprintForm() {
       await Promise.all(existingTaskUpdates);
 
       // 🆕 Créer automatiquement des tâches par défaut pour les US sans tâches
-      const userStoriesData = await getAllUserStories();
+
       const newTaskCreations = userStoryIds.map(async (usId) => {
         // Vérifier si cette US a déjà des tâches associées
         const hasExistingTasks = allTasks.some((task) =>

@@ -6,7 +6,7 @@ import { BannerInfo } from "@/components/banner/BannerInfo";
 import { SprintBoard } from "@/components/sprint/SprintBoard";
 import { SprintVelocity } from "@/components/sprint/SprintVelocity";
 import { SprintList } from "@/components/sprint/SprintList";
-import SprintHistoryWrapper from "@/components/sprint/sprint-history/SprintHistoryWrapper.";
+import { SprintHistoryTabs } from "@/components/sprint/sprint-history/SprintHistoryTabs";
 import { KanbanBoard } from "@/components/backlog/KanbanBoard";
 import DefinitionOfDone from "@/components/definition-of-done/DefinitionOfDone";
 
@@ -51,8 +51,8 @@ const tabs = [
     value: "history",
     label: "Historique",
     description:
-      "Sprints passés, rétrospectives, feedbacks. ✅ But : capitalisation & rétrospective.",
-    component: <SprintHistoryWrapper />,
+      "Consultez les points livrés et reportés, puis complétez les comptes rendus de revue et de rétrospective.",
+    component: <SprintHistoryTabs />,
   },
 ];
 

@@ -6,12 +6,10 @@ import {
   UserStoryDoDFlexible,
   UserStoryDoDFlexibleSummary,
 } from "@/components/user-story/UserStoryDoD";
+import { useTimeline } from "@/context/TimelineContext";
+import { isStoryComplete } from "@/lib/utils/sprintHistory";
 import { useUserStories } from "@/hooks/useUserStories";
-import {
-  closeSprint,
-  getSprintById,
-  handleIncompleteUserStories,
-} from "@/lib/services/sprintService";
+import { closeSprint, getSprintById } from "@/lib/services/sprintService";
 import { updateUserStory } from "@/lib/services/userStoryService";
 import { DoDItem } from "@/lib/types/dod";
 import { Sprint } from "@/lib/types/sprint";
@@ -23,6 +21,7 @@ import { toast } from "sonner";
 
 function SprintAuditContent() {
   const { userStories, loading } = useUserStories();
+  const { refetch } = useTimeline();
   const [sprint, setSprint] = useState<Sprint | null>(null);
   const [sprintStories, setSprintStories] = useState<UserStory[]>([]);
   const [isClosing, setIsClosing] = useState(false);
@@ -41,13 +40,18 @@ function SprintAuditContent() {
       try {
         const sprintData = await getSprintById(sprintId);
 
+        if (sprintData?.status === "done") {
+          router.replace("/sprint?tab=history");
+          return;
+        }
         if (sprintData) {
           setSprint(sprintData);
 
           // Filtrer les US du sprint
           const stories = userStories.filter(
             (story) =>
-              sprintData.userStoryIds?.includes(story.id) ||
+              (!story.sprintId &&
+                sprintData.userStoryIds?.includes(story.id)) ||
               story.sprintId === sprintData.id
           );
           setSprintStories(stories);
@@ -62,10 +66,10 @@ function SprintAuditContent() {
       }
     };
 
-    if (userStories.length > 0 && sprintId) {
+    if (!loading) {
       loadSprint();
     }
-  }, [userStories, sprintId, router]);
+  }, [userStories, sprintId, router, loading]);
 
   const calculateOverallProgress = () => {
     if (sprintStories.length === 0)
@@ -90,20 +94,6 @@ function SprintAuditContent() {
     };
   };
 
-  const getReadyForClosureStories = () => {
-    return sprintStories.filter((story) => {
-      if (!story.dodItems || story.dodItems.length === 0) return false;
-      return story.dodItems.every((item) => item.checked);
-    });
-  };
-
-  const getIncompleteStories = () => {
-    return sprintStories.filter((story) => {
-      if (!story.dodItems || story.dodItems.length === 0) return true;
-      return !story.dodItems.every((item) => item.checked);
-    });
-  };
-
   const handleDoDUpdate = async (storyId: string, newDoDItems: DoDItem[]) => {
     await updateUserStory(storyId, { dodItems: newDoDItems });
 
@@ -116,41 +106,18 @@ function SprintAuditContent() {
   };
 
   const handleSprintClosure = async () => {
-    const readyStories = getReadyForClosureStories();
-    const incompleteStories = getIncompleteStories();
-
-    if (!sprint?.id) {
-      toast.error("Erreur : Sprint non trouvé");
-      return;
-    }
-
+    if (!sprint || isClosing) return;
     try {
       setIsClosing(true);
-
-      // Si il y a des US non terminées, les reporter au backlog
-      if (incompleteStories.length > 0) {
-        const usResult = await handleIncompleteUserStories(
-          sprint.id,
-          sprintStories,
-          "backlog"
-        );
-
-        toast.info(
-          `${usResult.moved} User Stories non terminées reportées au backlog`
-        );
-      }
-
-      // Clôturer le sprint
-      await closeSprint(sprint.id);
-
+      const { completed, moved } = await closeSprint(sprint.id, {
+        userStories: sprintStories,
+        shouldHandleIncompleteUserStories: true,
+      });
       toast.success(
-        `${sprint.title} clôturé avec succès ! ${readyStories.length} User Stories conformes DoD, ${incompleteStories.length} reportées au backlog.`
+        `${sprint.title} clôturé. ${completed} US livrées, ${moved} renvoyées au backlog.`
       );
-
-      // Rediriger vers la page des sprints après un petit délai
-      setTimeout(() => {
-        router.push("/sprint");
-      }, 2000);
+      await refetch();
+      router.push("/sprint?tab=history");
     } catch (error) {
       console.error("Erreur lors de la clôture:", error);
       toast.error("Erreur lors de la clôture du sprint");
@@ -160,8 +127,10 @@ function SprintAuditContent() {
   };
 
   const overallProgress = calculateOverallProgress();
-  const readyStories = getReadyForClosureStories();
-  const incompleteStories = getIncompleteStories();
+  const readyStories = sprintStories.filter(isStoryComplete);
+  const incompleteStories = sprintStories.filter(
+    (story) => !isStoryComplete(story)
+  );
 
   if (!sprint) {
     return (

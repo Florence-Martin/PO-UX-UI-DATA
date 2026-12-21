@@ -76,7 +76,19 @@ export default function SectionTabsLayout({
         </div>
       )}
 
-      <Tabs value={activeTab} onValueChange={setManualTab} className="space-y-4">
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          setManualTab(value);
+          if (tabParam) {
+            const url = new URL(window.location.href);
+            url.searchParams.set("tab", value);
+            url.hash = "";
+            window.history.replaceState(null, "", url);
+          }
+        }}
+        className="space-y-4"
+      >
         <TabsList className="flex flex-wrap gap-2 sm:gap-4 mb-9">
           {tabs.map((tab) => (
             <TabsTrigger key={tab.value} value={tab.value}>

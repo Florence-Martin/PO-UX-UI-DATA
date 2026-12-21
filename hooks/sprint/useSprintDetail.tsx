@@ -17,6 +17,7 @@ import {
 import { BacklogTask } from "@/lib/types/backlogTask";
 import { Sprint } from "@/lib/types/sprint";
 import { UserStory } from "@/lib/types/userStory";
+import { estimateSprint } from "@/lib/utils/sprintHistory";
 import { sanitize, sprintSchema } from "@/lib/utils/sprintSchema";
 import { updateBadgesForSprintUserStories } from "@/lib/utils/updateSprintBadges";
 
@@ -85,6 +86,7 @@ export function useSprintDetail(
           startDate: Timestamp.fromDate(startDate!),
           endDate: Timestamp.fromDate(endDate!),
           userStoryIds: edited.userStoryIds,
+          initialPoints: estimateSprint(edited.userStoryIds, userStories),
           velocity: 0,
           hasReview: false,
           hasRetrospective: false,

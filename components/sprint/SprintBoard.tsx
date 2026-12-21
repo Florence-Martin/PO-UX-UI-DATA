@@ -11,8 +11,9 @@ import { useActiveSprints } from "@/hooks/sprint/useActiveSprints";
 import { useBacklogTasks } from "@/hooks/useBacklogTasks";
 import { useUserStories } from "@/hooks/useUserStories";
 import { getDefaultDoDItems } from "@/lib/services/dodService";
-import { updateSprint } from "@/lib/services/sprintService";
-import { UserStory } from "@/lib/types/userStory";
+import { useTimeline } from "@/context/TimelineContext";
+import { closeSprint, updateSprint } from "@/lib/services/sprintService";
+import { isStoryComplete } from "@/lib/utils/sprintHistory";
 import {
   CheckCircle2,
   CircleDashed,
@@ -62,6 +63,7 @@ export function SprintBoard() {
   const { activeSprints, selectedSprint, setSelectedSprint } =
     useActiveSprints();
   const router = useRouter();
+  const { refetch } = useTimeline();
 
   // Utiliser le sprint sélectionné ou le premier sprint actif
   const activeSprint = selectedSprint || activeSprints[0] || null;
@@ -108,21 +110,15 @@ export function SprintBoard() {
   const allSprintTasks = sprintTasks;
   const defaultDodCriteriaCount = getDefaultDoDItems().length;
 
-  // Vérifier si une User Story a sa DoD complétée
-  const isUserStoryDoDCompleted = (userStory: UserStory): boolean => {
-    if (!userStory.dodItems || userStory.dodItems.length === 0) return false;
-    return userStory.dodItems.every((item) => item.checked);
-  };
-
   // Vérifier si toutes les User Stories du sprint ont leur DoD validée
   const allUserStoriesHaveDoDCompleted =
-    sprintUserStories.length > 0 &&
-    sprintUserStories.every(isUserStoryDoDCompleted);
+    sprintUserStories.length > 0 && sprintUserStories.every(isStoryComplete);
 
   // 🆕 Calcul de la progression DoD globale du sprint
   const totalDoDCriteria = sprintUserStories.reduce(
     (sum, us) =>
-      sum + (us.dodItems && us.dodItems.length > 0
+      sum +
+      (us.dodItems && us.dodItems.length > 0
         ? us.dodItems.length
         : defaultDodCriteriaCount),
     0
@@ -144,17 +140,15 @@ export function SprintBoard() {
     allSprintTasks.every((task) => task.status === "done") &&
     allUserStoriesHaveDoDCompleted;
 
-  const handleCloseSprint = async () => {
+  const handleCloseSprint = async (retrospectiveCompleted = false) => {
     if (!activeSprint) return;
 
     try {
-      await updateSprint(activeSprint.id, {
-        status: "done",
-        hasReview: true,
-        hasRetrospective: true,
-        closedAt: new Date(),
+      await closeSprint(activeSprint.id, {
+        userStories,
+        retrospectiveCompleted,
       });
-
+      await refetch();
       toast.success("\u{1F389} Sprint clôturé avec succès !");
     } catch (error) {
       console.error("Erreur lors de la clôture du sprint", error);
@@ -224,7 +218,7 @@ export function SprintBoard() {
                 : "bg-orange-100 text-orange-700"
             }`}
           >
-            {sprintUserStories.filter(isUserStoryDoDCompleted).length} /{" "}
+            {sprintUserStories.filter(isStoryComplete).length} /{" "}
             {sprintUserStories.length} validées
           </span>
         </div>
@@ -297,14 +291,11 @@ export function SprintBoard() {
                       checked={activeSprint.hasRetrospective}
                       disabled={!activeSprint.hasReview}
                       onCheckedChange={async (checked) => {
-                        await updateSprint(activeSprint.id, {
-                          hasRetrospective: !!checked,
-                          // Si cochée, on passe le sprint en "done" et on ajoute la date de clôture
-                          ...(checked
-                            ? { status: "done", closedAt: new Date() }
-                            : {}),
-                        });
-                        toast.success("Sprint Rétrospective effectuée!");
+                        if (checked === true) await handleCloseSprint(true);
+                        else
+                          await updateSprint(activeSprint.id, {
+                            hasRetrospective: false,
+                          });
                       }}
                     />
                   </span>
@@ -417,7 +408,7 @@ export function SprintBoard() {
       </TooltipProvider>
       {isSprintDone && (
         <div className="text-right mt-4">
-          <Button onClick={handleCloseSprint} variant="default">
+          <Button onClick={() => handleCloseSprint()} variant="default">
             ✅ Clôturer le sprint
           </Button>
         </div>

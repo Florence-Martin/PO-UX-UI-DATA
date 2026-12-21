@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sprint } from "@/lib/types/sprint";
 import { UserStory } from "@/lib/types/userStory";
+import { getSprintReport } from "@/lib/utils/sprintHistory";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Timestamp } from "firebase/firestore";
@@ -43,7 +44,9 @@ export function SprintPlanningCard({
     (story) => story.sprintId === sprint.id
   );
 
-  const velocity = linkedStories.reduce(
+  const report =
+    sprint.status === "done" ? getSprintReport(sprint, userStories) : null;
+  const estimate = linkedStories.reduce(
     (acc, story) => acc + (story.storyPoints || 0),
     0
   );
@@ -179,7 +182,12 @@ export function SprintPlanningCard({
       </div>
 
       <p className="text-sm">
-        📌 {linkedStories.length} User Stories • {velocity} points
+        📌 {report?.items.length ?? linkedStories.length} User Stories •{" "}
+        {report
+          ? report.partialVelocity
+            ? "Vélocité indéterminée"
+            : `${report.delivered} points livrés`
+          : `${estimate} points estimés`}
       </p>
     </div>
   );

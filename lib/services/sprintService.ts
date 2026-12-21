@@ -9,9 +9,11 @@ import {
   doc,
   getDoc,
   getDocs,
+  runTransaction,
   Timestamp,
   updateDoc,
 } from "firebase/firestore";
+import { getSprintReport, snapshotStory } from "../utils/sprintHistory";
 import { logger } from "../utils/logger";
 
 const sprintCollection = collection(db, "sprints");
@@ -112,8 +114,8 @@ export const updateSprint = async (
   });
 };
 
-//  Clôturer un sprint (passer en "done")
-//  Clôturer un sprint (avec gestion optionnelle des US/Tasks)
+// Figer les résultats avant de détacher les stories incomplètes.
+// Une nouvelle tentative de la transaction relit le sprint et ses affectations.
 export const closeSprint = async (
   sprintId: string,
   options: {
@@ -121,149 +123,87 @@ export const closeSprint = async (
     shouldHandleIncompleteTasks?: boolean;
     userStories?: UserStory[];
     tasks?: BacklogTask[];
+    retrospectiveCompleted?: boolean;
   } = {}
 ) => {
-  const {
-    shouldHandleIncompleteUserStories = false,
-    shouldHandleIncompleteTasks = false,
-    userStories = [],
-    tasks = [],
-  } = options;
+  const sprintRef = doc(sprintCollection, sprintId);
+  return runTransaction(db, async (transaction) => {
+    const sprint = (await transaction.get(sprintRef)).data() as
+      Sprint | undefined;
+    if (!sprint || sprint.status === "done")
+      throw new Error("Sprint absent ou déjà clôturé");
 
-  // Gérer les User Stories incompatibles si demandé
-  if (shouldHandleIncompleteUserStories && userStories.length > 0) {
-    await handleIncompleteUserStories(sprintId, userStories, "backlog");
-  }
-
-  // Gérer les Tasks incompatibles si demandé
-  if (shouldHandleIncompleteTasks && tasks.length > 0) {
-    await handleIncompleteTasks(sprintId, tasks, userStories, "backlog");
-  }
-
-  // Clôturer le sprint
-  const docRef = doc(sprintCollection, sprintId);
-  await updateDoc(docRef, {
-    status: "done",
-    closedAt: Timestamp.now(),
-    progress: 100, // Sprint terminé
-    hasReview: true, // Review obligatoire pour clôturer
-    hasRetrospective: true, // Retrospective obligatoire pour clôturer
+    const ids = new Set(sprint.userStoryIds ?? []);
+    for (const story of options.userStories ?? []) {
+      if (story.sprintId === sprintId) ids.add(story.id);
+    }
+    const refs = Array.from(ids, (id) => doc(db, "user_stories", id));
+    const stories = await Promise.all(
+      refs.map(
+        async (ref) =>
+          (await transaction.get(ref)).data() as UserStory | undefined
+      )
+    );
+    const move = options.shouldHandleIncompleteUserStories ?? false;
+    const closureStories = await Promise.all(
+      refs.map(async (ref, index) => {
+        const story = stories[index];
+        const other = story?.sprintId;
+        const destination =
+          other && other !== sprintId
+            ? (await transaction.get(doc(sprintCollection, other))).data()
+                ?.title
+            : undefined;
+        return snapshotStory(sprintId, ref.id, story, destination, move);
+      })
+    );
+    const userStoryIds = Array.from(ids);
+    const report = getSprintReport({ userStoryIds, closureStories });
+    const linked = new Set(
+      closureStories
+        .filter(
+          (item) =>
+            item.outcome === "delivered" || item.outcome === "incomplete"
+        )
+        .map((item) => item.id)
+    );
+    const tasks = options.shouldHandleIncompleteTasks
+      ? (options.tasks ?? []).filter(
+          (task) => task.id && task.userStoryIds?.some((id) => linked.has(id))
+        )
+      : [];
+    let moved = 0;
+    closureStories.forEach((item, index) => {
+      if (
+        move &&
+        item.outcome === "incomplete" &&
+        stories[index]?.sprintId !== null
+      ) {
+        transaction.update(refs[index], { sprintId: null, badge: null });
+        moved++;
+      }
+    });
+    for (const task of tasks) {
+      transaction.update(doc(db, "backlog_tasks", task.id!), { badge: null });
+    }
+    transaction.update(sprintRef, {
+      status: "done",
+      isActive: false,
+      closedAt: Timestamp.now(),
+      progress: 100,
+      userStoryIds,
+      closureStories,
+      velocity: report.delivered,
+      ...(options.retrospectiveCompleted && { hasRetrospective: true }),
+    });
+    return {
+      moved,
+      completed: closureStories.filter((item) => item.outcome === "delivered")
+        .length,
+      tasksMoved: tasks.length,
+      tasksCompleted: tasks.filter((task) => task.status === "done").length,
+    };
   });
-};
-
-//  Vérifier si une User Story a sa DoD complétée
-const isUserStoryCompleted = (userStory: UserStory): boolean => {
-  if (!userStory.dodProgress) return false;
-  return Object.values(userStory.dodProgress).every(Boolean);
-};
-
-//  Vérifier si une Task est terminée
-const isTaskCompleted = (task: BacklogTask): boolean => {
-  return task.status === "done";
-};
-
-//  Gérer les Tasks non terminées lors de la clôture d'un sprint
-export const handleIncompleteTasks = async (
-  sprintId: string,
-  tasks: BacklogTask[],
-  userStories: UserStory[],
-  strategy: "backlog" | "nextSprint" = "backlog"
-): Promise<{ moved: number; completed: number }> => {
-  // Identifier les Tasks liées au sprint via les User Stories du sprint
-  const sprintUserStoryIds = userStories
-    .filter((story) => story.sprintId === sprintId)
-    .map((story) => story.id);
-
-  const sprintTasks = tasks.filter((task) =>
-    task.userStoryIds?.some((usId) => sprintUserStoryIds.includes(usId))
-  );
-
-  const completed = sprintTasks.filter(isTaskCompleted);
-  const incomplete = sprintTasks.filter((task) => !isTaskCompleted(task));
-
-  // Gérer TOUTES les tasks du sprint (terminées ET incomplètes)
-  // pour qu'elles ne polluent plus le Sprint Backlog actif
-  if (sprintTasks.length > 0) {
-    logger.info(
-      `📝 ${sprintTasks.length} Tasks trouvées dans le sprint (${completed.length} terminées, ${incomplete.length} incomplètes)`
-    );
-
-    // Mettre à jour TOUTES les Tasks du sprint selon la stratégie
-    const taskCollection = collection(db, "backlog_tasks");
-    const updates = sprintTasks.map(async (task) => {
-      const taskRef = doc(taskCollection, task.id!);
-
-      if (strategy === "backlog") {
-        // Retirer le badge "sprint" pour toutes les tasks du sprint clôturé
-        // Elles seront visibles uniquement via la vue historique du sprint
-        await updateDoc(taskRef, {
-          badge: null, // Plus de badge "sprint"
-        });
-
-        const status = isTaskCompleted(task) ? "terminée" : "incomplète";
-        logger.info(
-          `  📝 Task "${task.title}" (${status}) archivée (badge retiré)`
-        );
-      } else {
-        // Logique pour reporter au sprint suivant
-        logger.info(`  ➡️ Task "${task.title}" à reporter au sprint suivant`);
-      }
-    });
-
-    await Promise.all(updates);
-  }
-
-  return {
-    moved: sprintTasks.length, // Toutes les tasks sont "déplacées" (archivées)
-    completed: completed.length,
-  };
-};
-
-//  Gérer les User Stories non terminées lors de la clôture d'un sprint
-export const handleIncompleteUserStories = async (
-  sprintId: string,
-  userStories: UserStory[],
-  strategy: "backlog" | "nextSprint" = "backlog"
-): Promise<{ moved: number; completed: number }> => {
-  const sprintUserStories = userStories.filter(
-    (story) => story.sprintId === sprintId
-  );
-
-  const completed = sprintUserStories.filter(isUserStoryCompleted);
-  const incomplete = sprintUserStories.filter(
-    (story) => !isUserStoryCompleted(story)
-  );
-
-  if (incomplete.length > 0) {
-    logger.info(
-      `📋 ${incomplete.length} User Stories non terminées trouvées dans le sprint`
-    );
-
-    // Mettre à jour les US non terminées selon la stratégie
-    const userStoryCollection = collection(db, "user_stories");
-    const updates = incomplete.map(async (story) => {
-      const storyRef = doc(userStoryCollection, story.id);
-
-      if (strategy === "backlog") {
-        // Remettre dans le backlog (retirer sprintId)
-        await updateDoc(storyRef, {
-          sprintId: null,
-          badge: null,
-        });
-        logger.info(`📤 [${story.code}] reportée au backlog`);
-      } else {
-        // Logique pour reporter au sprint suivant (à implémenter si nécessaire)
-        logger.info(`➡️ [${story.code}] à reporter au sprint suivant`);
-      }
-    });
-
-    await Promise.all(updates);
-  }
-
-  return {
-    moved: incomplete.length,
-    completed: completed.length,
-  };
 };
 
 //  Migration : Clôturer automatiquement les sprints dont la date de fin est dépassée
@@ -313,37 +253,13 @@ export const migrateExpiredSprints = async (
         } (fin: ${endDate.toLocaleDateString()})`
       );
 
-      // Gérer les User Stories non terminées
-      let usResult = { moved: 0, completed: 0 };
-      if (includeUserStories) {
-        usResult = await handleIncompleteUserStories(
-          sprint.id,
-          userStories,
-          "backlog"
-        );
-      }
-
-      // Gérer les Tasks non terminées
-      let tasksResult = { moved: 0, completed: 0 };
-      if (includeTasks) {
-        tasksResult = await handleIncompleteTasks(
-          sprint.id,
-          tasks,
-          userStories,
-          "backlog"
-        );
-      }
-
-      // Clôturer le sprint
-      await closeSprint(sprint.id);
-
-      results.push({
-        sprintTitle: sprint.title,
-        moved: usResult.moved,
-        completed: usResult.completed,
-        tasksMoved: tasksResult.moved,
-        tasksCompleted: tasksResult.completed,
+      const summary = await closeSprint(sprint.id, {
+        userStories,
+        tasks,
+        shouldHandleIncompleteUserStories: includeUserStories,
+        shouldHandleIncompleteTasks: includeTasks,
       });
+      results.push({ sprintTitle: sprint.title, ...summary });
     }
   }
 
@@ -429,6 +345,7 @@ export const syncSprintUserStories = async (): Promise<{ synced: number }> => {
     let syncedCount = 0;
 
     for (const sprint of sprints) {
+      if (sprint.status === "done") continue;
       try {
         logger.info(`🔍 Synchronisation du sprint: ${sprint.title}`);
 

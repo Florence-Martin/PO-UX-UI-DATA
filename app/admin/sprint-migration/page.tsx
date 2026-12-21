@@ -1,5 +1,6 @@
 "use client";
 
+import { useTimeline } from "@/context/TimelineContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -12,6 +13,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 export default function SprintMigrationPage() {
+  const { refetch } = useTimeline();
   const [isRunning, setIsRunning] = useState(false);
   const [isCleaningBadges, setIsCleaningBadges] = useState(false);
   const [lastResult, setLastResult] = useState<Array<{
@@ -34,6 +36,7 @@ export default function SprintMigrationPage() {
       setLastResult(results);
 
       if (results.length > 0) {
+        await refetch();
         const totalMoved = results.reduce((acc, r) => acc + r.moved, 0);
         const totalCompleted = results.reduce((acc, r) => acc + r.completed, 0);
         const totalTasksMoved = results.reduce(
@@ -113,8 +116,7 @@ export default function SprintMigrationPage() {
           <ul className="text-sm text-muted-foreground list-disc list-inside space-y-1">
             <li>Statut → &quot;done&quot;</li>
             <li>Progress → 100%</li>
-            <li>hasReview → true</li>
-            <li>hasRetrospective → true</li>
+            <li>Bilan des stories et vélocité enregistrés à la clôture</li>
             <li>closedAt → date actuelle</li>
             <li>User Stories incomplètes → reportées au backlog</li>
             <li>Tasks incomplètes → reportées au backlog</li>

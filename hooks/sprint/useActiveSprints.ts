@@ -71,16 +71,12 @@ export function useActiveSprints() {
 
           setActiveSprints(activeSprintsList);
 
-          // Sélectionner le premier sprint actif par défaut si aucun n'est sélectionné
-          // ou si le sprint sélectionné n'est plus dans la liste des sprints actifs
-          if (activeSprintsList.length > 0) {
-            if (
-              !selectedSprint ||
-              !activeSprintsList.find((s) => s.id === selectedSprint.id)
-            ) {
-              setSelectedSprint(activeSprintsList[0]);
-            }
-          }
+          setSelectedSprint(
+            (previous) =>
+              activeSprintsList.find((sprint) => sprint.id === previous?.id) ??
+              activeSprintsList[0] ??
+              null
+          );
         } catch (error) {
           console.error("Erreur lors de la récupération des sprints :", error);
         }
@@ -91,7 +87,7 @@ export function useActiveSprints() {
     );
 
     return () => unsubscribe();
-  }, [selectedSprint]);
+  }, []);
 
   return {
     activeSprints, // Tous les sprints actifs
