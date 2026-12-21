@@ -8,9 +8,9 @@ PO-UX-UI-DATA est une boîte à outils conçue pour relier les différentes éta
 
 L’objectif est de faciliter le **cadrage produit, l’alignement des parties prenantes et le pilotage collaboratif du produit**.
 
-![Tests](https://img.shields.io/badge/Tests-166%20passing-brightgreen)
-![Coverage](https://img.shields.io/badge/Coverage-100%25-brightgreen)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.2.2-blue)
+![Tests](https://img.shields.io/badge/Tests-217%20passing-brightgreen)
+![Coverage](https://img.shields.io/badge/Lines-63.03%25-yellow)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-blue)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black)
 ![Security](https://img.shields.io/badge/Security-0%20vuln-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-green)
@@ -21,12 +21,8 @@ L’objectif est de faciliter le **cadrage produit, l’alignement des parties p
 
 Le dépôt est aujourd’hui dans un état de **base fonctionnelle mature / MVP de cockpit produit**. Il a atteint un bon niveau de complétude fonctionnelle et technique, avec un dashboard produit, des modules d’analyse, des wireframes, un backlog agile et une documentation assez avancée.
 
-Les derniers correctifs de sécurité ont été appliqués :
-
-- mise à jour de `next` vers une version sécurisée,
-- correctif de `sharp` via override,
-- mise à jour de `joi` vers la version patchée,
-- validation finale avec `npm audit --omit=dev` → `found 0 vulnerabilities`.
+Le 21 décembre 2026, `npm audit` ne signale aucune vulnérabilité après la mise à jour de Next.js, Firebase, DOMPurify et des outils de test.
+Les règles `overrides` de `package.json` imposent des versions corrigées de `glob` et `minimatch` pour Jest et la couverture. Elles pourront être retirées lorsque les dépendances parentes accepteront ces versions.
 
 Le projet reste toutefois un **MVP orienté démonstration / validation produit**, et non une version de production totalement verrouillée côté sécurité et autorisations.
 
@@ -93,8 +89,11 @@ Les fonctionnalités explorées dans ce projet incluent :
 git clone https://github.com/Florence-Martin/PO-UX-UI-DATA.git
 cd PO-UX-UI-DATA
 
-# Installer les dépendances
-npm install
+# Avec nvm, installer et activer la version de Node indiquée dans .nvmrc
+nvm install
+
+# Installer les versions verrouillées
+npm ci
 
 # Configurer l'environnement (copier .env.example vers .env.local)
 cp .env.example .env.local
@@ -123,8 +122,8 @@ npm run clean            # Nettoyer et réinstaller
 
 ## 📋 Prérequis
 
-- Node.js >= 18.0.0
-- npm >= 8.0.0
+- Node.js 24.x à partir de 24.12.0 (requis par le SDK Firebase)
+- npm 11 utilisé pour la validation
 
 ---
 
@@ -229,12 +228,12 @@ npm run clean            # Nettoyer et réinstaller
 ## Stack Technique
 
 - Next.js 16 (App Router) + API Routes
-- TypeScript 5.2.2
+- TypeScript 5.9.3
 - TailwindCSS + Shadcn UI
 - Chart.js + Framer Motion (dataviz & animations)
 - Firebase Firestore (métadonnées uniquement)
 - Stockage local : `/public/wireframes/`
-- Jest (166 tests unitaires, 16 suites, mocks Firestore)
+- Jest (217 tests, 22 suites, mocks Firestore)
 - Lucide Icons
 
 ---
