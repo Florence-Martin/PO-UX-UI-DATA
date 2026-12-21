@@ -4,8 +4,8 @@
 
 Ce cockpit collaboratif permet aux équipes produit de passer de la recherche utilisateur au suivi des livraisons. Une équipe peut y rédiger des user stories, les prioriser, planifier un sprint et suivre ses indicateurs.
 
-![Tests](https://img.shields.io/badge/Tests-217%20passing-brightgreen)
-![Couverture des lignes](https://img.shields.io/badge/Lines-63.03%25-yellow)
+![Tests](https://img.shields.io/badge/Tests-227%20passing-brightgreen)
+![Couverture des lignes](https://img.shields.io/badge/Lines-72.07%25-yellow)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-blue)
 ![Next.js](https://img.shields.io/badge/Next.js-16.5.3-black)
 ![Licence](https://img.shields.io/badge/License-MIT-green)
@@ -55,9 +55,23 @@ Ouvrez [localhost:3000](http://localhost:3000). Redémarrez le serveur après to
 | Tableau de bord · `/` | Consulter la feuille de route, les KPI, les métriques utilisateurs et l’activité récente. |
 | Analyse · `/analysis` | Préparer les questionnaires et entretiens, créer des personas et des scénarios, rédiger des user stories et organiser les wireframes. |
 | Backlog · `/backlog` | Rechercher les user stories et les prioriser avec la méthode MoSCoW. |
-| Sprints · `/sprint` | Planifier un sprint, définir les critères de fin, déplacer les tâches dans le Kanban et suivre la vélocité et l’historique. |
+| Sprints · `/sprint` | Planifier un sprint, suivre les tâches dans le Kanban, vérifier les critères de fin et consulter les bilans de clôture. |
 | Indicateurs et BI · `/metrics` | Documenter les KPI et suivre les livrables BI. |
 | Validation · `/validation` | Consulter les checklists, le diagramme de données et les règles de gestion. |
+| Confidentialité · `/privacy-policy` | Comprendre quelles données sont enregistrées, qui peut y accéder et comment demander leur modification ou leur suppression. |
+
+### Clôture et historique des sprints
+
+Dans **Sprints → Sprint actif → Audit DoD**, vérifiez les critères de fin (*Definition of Done*) de chaque user story. À la clôture, vous pouvez renvoyer les stories incomplètes au backlog. Firestore conserve le bilan du sprint pour que les modifications ultérieures des stories ne changent pas les résultats.
+
+Dans **Sprints → Historique** (`/sprint?tab=history`), les vues **Cartes** et **Timeline** présentent les mêmes bilans. Le filtre permet d’afficher tous les sprints clôturés ou seulement les trois ou six derniers.
+
+- **Vélocité** — Seuls les points des stories livrées sont comptés. Les stories reportées indiquent leur sprint de destination. Si le bilan historique manque, les résultats apparaissent comme « Indéterminé ».
+- **Revue et rétrospective** — Enregistrez séparément dans Firestore la date et le compte rendu de chaque réunion. Si la date est inconnue, laissez le champ vide.
+
+### Confidentialité de la démonstration
+
+La [bannière d’accueil](./components/GDPRBanner.tsx) renvoie à la [politique de confidentialité](./app/privacy-policy/page.tsx). Les contenus saisis ne sont pas anonymisés automatiquement. Utilisez des données fictives, y compris dans les comptes rendus et les fichiers importés.
 
 ### Wireframes
 
@@ -65,23 +79,25 @@ Dans **Analyse → Wireframes**, configurez une grille de 1 à 8 colonnes et de 
 
 ### Fonctions en démonstration
 
+- L’onglet **Sprints → Vélocité** affiche un [graphique de burndown](./components/sprint/SprintVelocity.tsx) avec des données d’exemple sur sept jours. Pour consulter les points réellement livrés par sprint, ouvrez **Sprints → Historique**.
 - La route [POST /api/ai/us-quality](./app/api/ai/us-quality/route.ts) valide les données avec Zod et renvoie une analyse prédéfinie. Elle n’appelle aucun modèle externe.
 - L’onglet [Tests API](./components/validation/ApiTesting.tsx) affiche des exemples de requêtes et de résultats. Pour exécuter les tests automatisés des routes, utilisez `npm test -- tests/api`.
 - Les boutons [Maquettes HD et Design System](./components/analysis/Wireframes.tsx) redirigent actuellement vers `/not-found`.
 
 ## Vérifications
 
-Résultats locaux du **21 décembre 2026** pour la [mise à jour des dépendances](https://github.com/Florence-Martin/PO-UX-UI-DATA/commit/be4874c255119d368cb9e81bfc2c10c7de33fa3e).
+Résultats locaux du **21 décembre 2026** après la [correction de l’historique des sprints](https://github.com/Florence-Martin/PO-UX-UI-DATA/commit/e407fa53d1b61535667480db58d3291359ccf380).
 
 | Commande | Résultat |
 | --- | --- |
 | `npm run type-check` | Aucune erreur TypeScript |
 | `npm run lint` | 0 erreur et 21 avertissements |
-| `npm run test:coverage -- --runInBand` | 217 tests réussis dans 22 suites |
-| `npm run build` | Compilation de production réussie avec Turbopack |
-| `npm audit` | 0 vulnérabilité signalée, dépendances de développement incluses |
+| `npm run test:coverage -- --runInBand` | 227 tests réussis dans 25 suites |
+| `npm run build` | Compilation de production réussie avec Turbopack sur une copie propre du projet |
 
-Jest mesure **63,03 % des lignes**, 63,19 % des instructions, 53,23 % des branches et 61,76 % des fonctions sur les fichiers inclus dans le rapport. La [configuration Jest](./jest.config.js) ne demande pas de mesurer tous les fichiers du dépôt.
+Jest mesure **72,07 % des lignes**, 71,67 % des instructions, 65,45 % des branches et 72,35 % des fonctions sur les fichiers inclus dans le rapport. La [configuration Jest](./jest.config.js) ne demande pas de mesurer tous les fichiers du dépôt.
+
+Lors de la [mise à jour des dépendances](https://github.com/Florence-Martin/PO-UX-UI-DATA/commit/be4874c255119d368cb9e81bfc2c10c7de33fa3e) du 21 décembre 2026, `npm audit` n’a signalé aucune vulnérabilité, dépendances de développement incluses.
 
 ### Autres commandes
 
